@@ -24,7 +24,7 @@ Boundary conditions: $\mathbf{u} = (1, 0)$ on the lid $y = 1$, no-slip $\mathbf{
 | Time integration | Chorin projection method, explicit forward Euler |
 | Space | Second-order central differences (convection in conservative form) |
 | Pressure | Poisson equation with Neumann BC, sparse LU factorised once and reused |
-| Time step | $\Delta t = 0.5\,\min\left(\tfrac{Re\,h^2}{4},\ h\right)$ (diffusive and CFL limits) |
+| Time step | $\Delta t = 0.5\,\min\left(\tfrac{Re\,h^2}{4},\ h,\ \tfrac{2}{Re}\right)$ (diffusive, CFL and advection–diffusion limits) |
 
 Projection step:
 
@@ -41,6 +41,19 @@ The final field is divergence-free to machine precision ($\max|\nabla\cdot\mathb
 - Secondary corner vortices are resolved in both bottom corners.
 
 ![streamlines](figures/streamlines_Re100.png)
+
+## Results (Re = 1000, N = 128)
+
+At Re = 1000 the explicit scheme needs a third time-step limit. Forward Euler with
+central convection is stable only if $\Delta t \le 2\nu / U^2 = 2/Re$; at Re = 100 this
+bound is inactive, at Re = 1000 it is the binding one ($\Delta t = 10^{-3}$).
+
+- Maximum deviation from Ghia et al.: **0.003** for $u(y)$, **0.012** for $v(x)$.
+- Primary vortex centre at about (0.527, 0.563), against Ghia's (0.5313, 0.5625).
+- Steady state ($\max|\partial_t \mathbf{u}| < 10^{-6}$) reached at $t \approx 112$
+  after about 112 000 steps (about 4 min on a 2-core CPU).
+
+![validation Re=1000](figures/validation_Re1000.svg)
 
 ## Grid convergence
 
@@ -61,13 +74,15 @@ Observed order is about **2**, consistent with the second-order spatial discreti
 ```bash
 pip install -r requirements.txt
 python cavity.py --N 64 --Re 100   # solve and save fields to .npz
-python validate.py                 # comparison with Ghia + streamlines
+python validate.py                 # Re = 100: comparison with Ghia + streamlines
+python validate.py --Re 1000 --N 128 --tol 1e-6 --fmt svg   # Re = 1000 (~4 min)
 python convergence.py              # grid convergence study (~2 min)
 ```
 
 ## Roadmap
 
-- [ ] Re = 400 and Re = 1000 validation (Ghia Tables I–II)
+- [x] Re = 1000 validation (Ghia Tables I–II)
+- [ ] Re = 400 validation
 - [ ] Semi-implicit diffusion (Crank–Nicolson) to relax the time-step limit
 - [ ] Upwind / QUICK convection for higher Re
 - [ ] Iterative Poisson solver (conjugate gradient, multigrid) and performance comparison

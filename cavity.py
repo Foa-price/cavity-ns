@@ -9,6 +9,7 @@ Method
     2. Poisson   : lap(p) = div(u*) / dt                            (Neumann BC)
     3. corrector : u^{n+1} = u* - dt * grad(p)
 - Second-order central differences in space, forward Euler in time.
+- Time step limited by diffusion, convective CFL, and dt <= 2 nu / U^2.
 - Poisson matrix factorised once (sparse LU), reused every step.
 
 Domain [0,1]x[0,1], lid at y = 1 moves with u = 1, other walls no-slip.
@@ -46,7 +47,9 @@ def solve(N=64, Re=100.0, tol=1e-7, max_steps=200_000, cfl=0.5, verbose=True):
     """Integrate to steady state. Returns (u, v, p, info)."""
     dx = 1.0 / N
     nu = 1.0 / Re
-    dt = cfl * min(0.25 * dx**2 / nu, dx)   # diffusive and convective limits
+    # diffusive limit, convective CFL limit, and the advection-diffusion limit
+    # dt <= 2*nu/U^2 of forward Euler with central convection (binding at high Re)
+    dt = cfl * min(0.25 * dx**2 / nu, dx, 2.0 * nu)
 
     u = np.zeros((N + 1, N + 2))   # x-faces  i = 0..N,   y-centres j = 0..N+1 (ghosts)
     v = np.zeros((N + 2, N + 1))   # x-centres i = 0..N+1 (ghosts), y-faces j = 0..N
